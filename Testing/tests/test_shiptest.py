@@ -54,14 +54,6 @@ strict_mode = False
 
 
 targs = test_args.TestArgs(testDesc="A basic loopback test verifying gain/frequency tuning works")
-#report = pdf_report.ClassicShipTestReport("tx_rx_fundamental_frequency", targs.serial, targs.report_dir, targs.docker_sha, targs.addr) UPDATE HERE
-# report= pdf_report.ClassicShipTestReport(
-#     "Ship Test Report: " + unit_name + " - " + serial_num,
-#     targs.serial,
-#     targs.report_dir,
-#     targs.docker_sha,
-#     targs.addr
-# )
 
 np.set_printoptions(legacy='1.25')
 matplotlib.rcParams['svg.fonttype'] = 'none'
@@ -69,10 +61,8 @@ matplotlib.rcParams['svg.fonttype'] = 'none'
 #USER SET VARIABLES
 channel_names = []
 
-serial_num = targs.serial #UPDATE HERE
-device_ip = targs.addr #UPDATE HERE default in this file used to be 192.168.10.2 but since we are using test_args.py now default is set to none
-
-#disable_eeprom_check=targs.disable_eeprom_check #UPDATE HERE
+serial_num = targs.serial
+device_ip = targs.addr #default in this file used to be 192.168.10.2 but since we are using test_args.py now default is set to none
 
 #Validates num_output_waves
 try:
@@ -132,8 +122,6 @@ else:
     channel_list=None
     num_channels=max_channels 
 
-#report.num_channels=num_channels
-
 try:
     assert 1 <= num_channels <= max_channels
 except AssertionError:
@@ -148,8 +136,6 @@ if channel_list != None:
             sys.exit("ERROR: One of the channel numbers selected exceeds the number of channels available.")
 else:
     channel_names = channel_names[0:num_channels]
-
-#report.channel_names= channel_names
 
 if(product == "Vaunt"):
     generate = gen.ship_test_crimson(num_channels)
@@ -212,12 +198,13 @@ os.system('uhd_usrp_info --all > shiptest_out.txt')
 os.system("touch hold.txt")
 os.system("grep '0/time/fw_version' shiptest_out.txt -A 15 > hold.txt")
 
-''' Setting up eeprom check
+''' 
+    Setting up eeprom check
  EEPROM errors are detected when there is no board SERIAL identifier found.
  There are 2 cases where EEPROM errors must not be thrown and the program should not exit:
  Case 1: Older rtm versions that do not have EEPROM
  Case 2: Older rtm versions that have EEPROM but do not have board SERIAL identifier set up in EEPROM
-'''
+    '''
 
 eeprom_fail = False
 eeprom_supported=True
@@ -237,10 +224,6 @@ elif(product == "Tate" or product == "BasebandTate"):
     elif(rtm_version<6):
         serial_supported= False #EEPROM exists but no Board SERIAL identifier
 
-# if(eeprom_supported==True):
-#     disable_eeprom_check=False
-# else:
-#     disable_eeprom_check=True
 def check_eeprom(raw_eep, eeprom_supported, serial_supported):
   """
     Helper function to validate raw EEPROM output against rtm version
@@ -359,11 +342,9 @@ summary_info = [] #[iteration][[freq][amplitude][snr]]
 page_count = 1
 pages_per_superplot = int(np.ceil(num_channels/8))
 multi = (pages_per_superplot > 1)
-#Page total based on the unit you're testing
+#Page total based on the unit tested
 page_total = ((2*pages_per_superplot)+2)*(8*(product == "Vaunt") + 8*(product == "Avery") + 6*(product == "Tate") + 6*(product == "Lily") + 6*(product == "BasebandTate")) + pages_per_superplot
 
-
-#Adding logo - more efficent to just initialize at beginning
 logo_path = current_dir + "/pervices-logo.svg"
 header_img = svg2rlg(logo_path) if os.path.isfile(logo_path) else None
 if header_img is None:
@@ -376,8 +357,7 @@ font = "Times-Roman"
 gen_font_size = 12
 bold_font = "Times-Bold"
 rcParams['agg.path.chunksize'] = 115
-# Keep plot text as real text when matplotlib writes SVG. The default ('path') draws every glyph as a vectors
-# rcParams is process-wide
+
 matplotlib.rcParams['svg.fonttype'] = 'none'
 
 def drawVector(pdf, image, x, y, w, h):
@@ -422,257 +402,6 @@ def drawLogo(pdf, x, y, w, h):
     # Restore the previous state to avoid size effects
     pdf.restoreState()
 
-# def titlePage(pdf):
-# '''Creates Title Page with board info, title, and unit info
-# PARAMS: report
-# RETURNS: NONE'''
-#     #Positional Values
-#     title_font_size = 26
-#     title_x = 100
-#     title_y = 575
-#     list_font_size = 14
-#     list_x = title_x - 5
-#     list_y = title_y - 20
-#     logo_x, logo_y = 550, 450
-#     logo_width, logo_height = 200, 100
-#     board_width, board_height = 100, 100
-#     colWidth, rowHeight = (1.5*inch), (0.2*inch)
-#     board_x, board_y = 3, list_y - rowHeight*16.25
-
-#     #Setting up title on Title Page
-#     title = pdf.beginText()
-#     title.setTextOrigin(title_x, title_y)
-#     title.setFont(font, title_font_size)
-#     title.textLine(text=("Ship Test Report: " + unit_name + " - Serial Number: " + serial_num))
-#     pdf.drawText(title)
-
-#     #Printing out Important Details regarding the Machine
-#     #everything will be attached to unitList text object
-#     unitList = pdf.beginText(list_x, list_y)
-
-#     #Writing Date and Time Version
-#     unitList.setFont(bold_font, list_font_size)
-#     unitList.textOut("Computer Date: ")
-#     unitList.setFont(font, list_font_size)
-#     unitList.textLine(formattedDate)
-
-#     #Writing UHD Version
-#     unitList.setFont(bold_font, list_font_size)
-#     unitList.textOut("UHD Version: ")
-#     unitList.setFont(font, list_font_size)
-#     unitList.textLine(UHD_ver)
-
-#     #writing rtm Version
-#     unitList.setFont(bold_font, list_font_size)
-#     unitList.textOut("RTM: ")
-#     unitList.setFont(font, list_font_size)
-#     unitList.textLine(unit_rtm)
-
-#     #writing Server Version
-#     unitList.setFont(bold_font, list_font_size)
-#     unitList.textOut("Server Version: ")
-#     unitList.setFont(font, list_font_size)
-#     unitList.textLine(server_ver)
-
-#     #writing FPGa Version
-#     unitList.setFont(bold_font, list_font_size)
-#     unitList.textOut("FPGA Version: ")
-#     unitList.setFont(font, list_font_size)
-#     unitList.textLine(fpga_ver)
-
-#     #writing Unit time
-#     unitList.setFont(bold_font, list_font_size)
-#     unitList.textOut("Unit Time: ")
-#     unitList.setFont(font, list_font_size)
-#     unitList.textLine(unit_time)
-#     pdf.drawText(unitList)
-
-#     #Drawing Logo
-#     drawLogo(pdf, logo_x, logo_y, logo_width, logo_height)
-
-#     #Adding the time, tx, rx board info in a table
-#     board_styles = ([('GRID', (0,0), (num_channels+1, 10), 1, colors.black),
-#                     ('FONTSIZE', (1,4), (num_channels+1, 5),7.8),
-#                     ('BACKGROUND', (0, 0), (num_channels+1,0), '#D5D6D5'),
-#                     ('BACKGROUND', (0, 0), (0,10), '#D5D6D5')])
-
-#     #Time Board table
-#     board_x, board_y = 3, list_y - rowHeight*10
-#     global page_count, page_total
-#     page_total +=1
-#     page_count += 1
-#     pdf.showPage() #Page break on pdf
-#     pdf.drawText(title)
-#     drawLogo(pdf, logo_x, logo_y, logo_width, logo_height)
-#     pg_x, pg_y = 650,10
-#     pg_num = pdf.beginText()
-#     pg_num.setTextOrigin(pg_x, pg_y)
-#     pg_num.setFont(font, 10)
-#     pg_num.textLine(text=("Page " + str(page_count) + " of " + str(page_total)))
-#     pdf.drawText(pg_num)
-
-#     board_info = [["Time Board Information: "], ["Board"], ["Branch"], ["Revision"], ["Date"], ["MCU Serial"], ["Fuse 00"], ["Fuse 02"], ["Fuse 03"], ["GCC"], ["Board Serial"]]
-#     for z in range(len(time)):
-#         board_info[z+1].append((time[z]))
-
-#     board_table = Table(board_info, colWidths=colWidth, rowHeights=rowHeight, style=board_styles)
-#     board_table.wrapOn(pdf, board_width, board_height)
-#     board_table.drawOn(pdf, board_x, board_y)
-#     board_y -= rowHeight*11
-
-#     for z in range(pages_per_superplot): #This ensures theres columns per page
-
-#         if (z != 0): #If there are more than 4 channels, make another page for the board info
-#             board_x, board_y = 3, list_y - rowHeight*10
-#             page_total +=1
-#             page_count += 1
-#             pdf.showPage() #Page break on pdf
-#             pdf.drawText(title)
-#             drawLogo(pdf, logo_x, logo_y, logo_width, logo_height)
-#             pg_x, pg_y = 650,10
-#             pg_num = pdf.beginText()
-#             pg_num.setTextOrigin(pg_x, pg_y)
-#             pg_num.setFont(font, 10)
-#             pg_num.textLine(text=("Page " + str(page_count) + " of " + str(page_total)))
-#             pdf.drawText(pg_num)
-
-#         #Splits the plots up to maximum 4 per page
-#         start, end = z*4, min((z*4)+4,num_channels) #only have to be calculated once
-
-#         #Adding Tx Board Table
-#         board_info = [["TX Board Information: "], ["Board"], ["Branch"], ["Revision"], ["Date"], ["MCU Serial"], ["Fuse 00"], ["Fuse 02"], ["Fuse 03"], ["GCC"], ["Board Serial"]]
-#         for i, name in zip(range(start, end), channel_names[start:end]):
-#             board_info[0].append(chr(65+i))
-#             for z in range(len(tx_info["TX: " + name])):
-#                 board_info[z+1].append((tx_info["TX: " + name][z]))
-
-#         board_table = Table(board_info, rowHeights=rowHeight, style=board_styles)
-#         board_table.wrapOn(pdf, board_width, board_height)
-#         board_table.drawOn(pdf, board_x, board_y)
-#         board_y -= rowHeight*11
-
-#         #Adding Rx Board Table
-#         board_info = [["RX Board Information: "], ["Board"], ["Branch"], ["Revision"], ["Date"], ["MCU Serial"], ["Fuse 00"], ["Fuse 02"], ["Fuse 03"], ["GCC"], ["Board Serial"]]
-
-#         for q, rxname in zip(range(start, end), channel_names[start:end]):
-#             board_info[0].append(chr(65+q))
-#             for z in range(len(rx_info["RX: " + rxname])):
-#                 board_info[z+1].append((rx_info["RX: " + rxname][z]))
-
-#         board_table = Table(board_info, colWidths=colWidth, rowHeights=rowHeight, style=board_styles)
-#         board_table.wrapOn(pdf, board_width, board_height)
-#         board_table.drawOn(pdf, board_x, board_y)
-
-def buildTitlePage(report):
-    '''Creates Title Page with board info, title, and unit info
-    PARAMS: report
-    RETURNS: NONE'''
-    report.insert_text_large("Ship Test Report: " + unit_name + " - " + serial_num)
-    report.insert_line_separator()
-    # Inserts Report Date, OS, Hostname, Product Name, Docker SHA, RTM, FPGA DDR, Unit Time, UHD, Server, FPGA, pvpkg versions
-    report.insert_unit_list()
-    report.insert_line_separator()
-
-    # Using a smaller font size so Time, TX, and RX tables all fit on 1st page
-    table_font_size = 6.5 
-
-    # Time Board Table (all 10 rows including Board Serial)
-    time_table = [
-        ["Time Board Information", "Value"],
-        ["Board", time[0]],
-        ["Branch", time[1]],
-        ["Revision", time[2]],
-        ["Date", time[3]],
-        ["MCU Serial", time[4]],
-        ["Fuse 00", time[5]],
-        ["Fuse 02", time[6]],
-        ["Fuse 03", time[7]],
-        ["GCC", time[8]],
-        ["Board Serial", time[9]],
-    ]
-    report.insert_table(time_table, x_offset=0, title=None, fontsize=table_font_size)
-
-    for z in range(pages_per_superplot):
-        if z != 0:
-            report.new_page()
-
-        start, end = z * 4, min((z * 4) + 4, num_channels)
-        row_labels = ["Board", "Branch", "Revision", "Date", "MCU Serial", "Fuse 00", "Fuse 02", "Fuse 03", "GCC", "Board Serial"]
-
-        # TX Board Table
-        tx_table = [["TX Board Information"] + [channel_names[i] for i in range(start, end)]]
-        for r_idx, label in enumerate(row_labels):
-            row = [label]
-            for i in range(start, end):
-                row.append(tx_info["TX: " + channel_names[i]][r_idx])
-            tx_table.append(row)
-        report.insert_table(tx_table, x_offset=0, title=None, fontsize=table_font_size)
-
-        # RX Board Table
-        rx_table = [["RX Board Information"] + [channel_names[i] for i in range(start, end)]]
-        for r_idx, label in enumerate(row_labels):
-            row = [label]
-            for i in range(start, end):
-                row.append(rx_info["RX: " + channel_names[i]][r_idx])
-            rx_table.append(row)
-        report.insert_table(rx_table, x_offset=0, title=None, fontsize=table_font_size)
-
-# def topOfPage(pdf, it):
-# '''Creates a header for each Run Page and the page number
-# PARAMS: report, it name
-# RETURNS: None
-# '''
-#     #Positionalgalues
-#     title_font_size = 26
-#     title_x, title_y = 80, 575
-
-#     #Setting up title
-#     title = pdf.beginText()
-#     title.setTextOrigin(title_x, title_y)
-#     title.setFont(font, title_font_size)
-#     title.textLine(text=("Run Number " + str(it) + " - Loopback On " + unit_name))
-#     pdf.drawText(title)
-
-#     #Positional Values
-#     header_font_size = 10
-#     header_x, header_y = 633, 584
-#     logo_width, logo_height = 75, 25
-#     logo_x, logo_y = header_x - logo_width - 2, header_y - 17
-#     pg_x, pg_y = 650,10
-
-#     #Header Writing
-#     header = pdf.beginText()
-#     header.setTextOrigin(header_x, header_y)
-#     header.setFont(font, header_font_size)
-#     header.textLine(text=("Unit Number: " + serial_num))
-#     header.textLine(text=(formattedDate))
-#     pdf.drawText(header)
-
-#     #Drawing logo
-#     drawLogo(pdf, logo_x, logo_y, logo_width, logo_height)
-
-#     #Page Number
-#     pg_num = pdf.beginText()
-#     pg_num.setTextOrigin(pg_x, pg_y)
-#     pg_num.setFont(font, header_font_size)
-#     pg_num.textLine(text=("Page " + str(page_count) + " of " + str(page_total)))
-#     pdf.drawText(pg_num)
-
-#     #positional values
-#     table_width = 400
-#     table_height = 50
-#     table_x = title_x - 5
-#     table_y = title_y - table_height
-
-#     #Table of input data
-#     data = [["Center Frequency (Hz)", "Wave Frequency (Hz)", "Sample Rate (SPS)", "Sample Count", "TX Gain (dB)", "RX Gain (dB)"],
-#             [center_freq, wave_freq, sample_rate, sample_count, tx_gain, rx_gain]]
-
-#     #Making and styling the table
-#     inputs = Table(data, style=[('GRID', (0,0), (6,1), 1, colors.black),
-#                                 ('BACKGROUND', (0,0), (6,0), '#D5D6D5')])
-#     inputs.wrapOn(pdf, table_width, table_height)
-#     inputs.drawOn(pdf, table_x, table_y)
 def addRunHeader(report, it):
     '''Creates a header for each Run Page and the page number
     PARAMS: report, it name
@@ -906,7 +635,6 @@ def checkGainRelative(peak_values, fail_threshold):
 
     return (max_gain - min_gain) <= fail_threshold
 
-
 def isPass(a):
     '''Turns true into "Pass" and false into "fail"
     PARAM: a
@@ -916,8 +644,6 @@ def isPass(a):
         return "Pass"
     else:
         return "Fail"
-
-
 
 def bestFit(ch, x, y_real, y_imag, expected_freq, best_fit_reals, offset_reals, ampl_reals, best_fit_imags, offset_imags, ampl_imags, ampl_vec):
     # Real
@@ -977,16 +703,7 @@ def main(iterations):
     report.channel_list = targs.channels
     report.eight_ch_title = (product == "BasebandTate" and num_channels > 4)
 
-    #Create the PDF
-    #pdf = canvas.Canvas(file_title, pagesize=landscape(letter)) #Setting the page layout and file name
-    #pdf.setTitle(doc_title)
-
-    #Make title page
-    #titlePage(pdf)
-    #buildTitlePage(report)
     report.insert_title_page("Ship Test Report: " + unit_name + " - " + serial_num)
-
-
 
     # Stores a list containing the 4 peaks from each fft
     # Dimmensions:
@@ -1061,7 +778,6 @@ def main(iterations):
         period_samples = int(round(1/(it["wave_freq"]/it["sample_rate"])))
         begin_cutoff = int(period_samples*begin_cutoff_waves)
 
-
         #X values
         x = np.linspace(start = begin_cutoff/sample_rate, stop = sample_count/sample_rate, num = sample_count - begin_cutoff, endpoint = True) # Vector containing time of each sample in s
         # Samples before begin_cuttoff are ignored to give time for rx to become steady,this may be uneccessary since rx starts after tx so it should be steady anyway
@@ -1092,8 +808,6 @@ def main(iterations):
             # Starts fft threads
             fft_threads.append(threading.Thread(target = fftValues, args = (ch, x_time, reals[ch], imags[ch], fft_x, fft_y)))
             fft_threads[-1].start()
-
-
 
         # Determines the range of the y axis to plot
         # TODO: get max and min of the displayed range, currently it gets the max and min of everything
@@ -1127,106 +841,6 @@ def main(iterations):
 
         log.pvpkg_log_info("SHIPTEST", "Completed fft for run " + str(counter))
 
-        #PDF PREP: Doing the plotting of FFT and IQ prior to making pdf pages to enable having the "together plot" as the first page
-        #Plotting IQ Data, but not putting on pdf
-        # IQ_plots = []
-        # IQ_plt_img = []
-        # fig = plt.GridSpec(1, 68, wspace=0.3, hspace=0.3)
-        # axis = []
-        # for z in range(pages_per_superplot): #Splits the plots up to maximum 4 per page
-
-        #     plt.suptitle("Individual Channels' Amplitude versus Time for Run {}".format(counter))
-        #     # Padding is to prevent overlap with subplot (for the individual graphs) ticks
-        #     plt.xlabel("Time (nS)", labelpad = 20)
-        #     plt.ylabel("Amplitude(fractional)", labelpad = 40)
-
-        #     # Hides the axis of the holding plot used to contain the individual plots
-        #     plt.xticks([])
-        #     plt.yticks([])
-
-        #     #Variables to allow for flexibilty in the code
-        #     start, end = z*4,min((z*4)+4,num_channels)
-        #     ax_st, ax_end = 0, 15
-
-        #     #The actual plotting of the graphs
-        #     for i, title in zip(range(start, end), channel_names[start:end]):
-        #         axis.append(plt.subplot(fig[0:1, ax_st:ax_end])) #Each run will add the next plot area to the axis
-
-        #         # Sets the y axis of each of the individual plots to be the same
-        #         axis[-1].set_ylim(bottom = amplYBottom, top = amplYTop, auto = False)
-
-        #         IQ_plots.append(subPlotIQs(x_time[0:plotted_samples], reals[i][0:plotted_samples], imags[i][0:plotted_samples], best_fit_reals[i][0:plotted_samples], best_fit_imags[i][0:plotted_samples], offset_reals[i], offset_imags[i], axis[i], title, period_samples))
-        #         ax_st = ax_end + 2
-        #         ax_end = ax_st + 15
-
-        #     #Gets the byte data for the pdf images
-        #     IQ_plt_img.append(plotToPdf(report))
-        #     plt.clf()
-
-        # IQ_plots = np.asarray(IQ_plots)
-
-        # # Four highest points in the fft for each channel
-        # max_fours = []
-        # # noise of each channel
-        # noise_floor = []
-
-        # #Plotting FFT Data (not putting on page)
-        # #Calculating the x and y fft and finding the 5 maxs
-        # std = []
-
-        # fft_x = np.asarray(fft_x)
-        # fft_y = np.asarray(fft_y)
-
-        # for i in range(num_channels):
-        #     max_fours.append(numPeaks(fft_x[i], fft_y[i], ampl_vec[i], 4))
-        #     #Noise Floor and std- in db
-        #     noise_floor.append(noiseFloor(fft_x[i], fft_y[i], ampl_vec[i]))
-        # max_fours = np.asarray(max_fours)
-        # peaks_list.append(max_fours)
-        # noise_floor = np.asarray(noise_floor)
-        # std = np.asarray(std)
-
-        # # Determines the range of the y axis to plot
-        # amplYTop = 1
-        # amplYBottom = -1
-        # try:
-        #     amplYTop = fft_y[np.isfinite(fft_y)].max() * 1.1
-        #     amplYBottom = fft_y[np.isfinite(fft_y)].min() * 1.1
-        # except:
-        #     amplYTop = 1
-        #     amplYBottom = -1
-
-        # FFT_plots = []
-        # FFT_plt_img = []
-        # axis.clear()
-        # for z in range(pages_per_superplot):
-        #     #Splits the plots up to maximum 4 per page
-        #     start, end = z*4,min((z*4)+4,num_channels)
-        #     ax_st, ax_end = 0, 15
-        #     #Plotting the individual FFT Plots
-        #     plt.suptitle("Individual Channels' FFTs for Run {}".format(counter))
-        #     # Padding is to prevent overlap with subplot (for the individual graphs) ticks
-        #     plt.xlabel("Frequency (MHz)", labelpad = 20)
-        #     plt.ylabel("Magnitude (dB)", labelpad = 40)
-
-        #     # Hides the axis of the holding plot used to contain the individual plots
-        #     plt.xticks([])
-        #     plt.yticks([])
-
-        #     for i, title in zip(range(start, end), channel_names[start:end]):
-        #         axis.append(plt.subplot(fig[0:1, ax_st:ax_end]))
-
-        #         # Sets the y axis of each of the individual plots to be the same
-        #         axis[-1].set_ylim(bottom = amplYBottom, top = amplYTop, auto = False)
-
-        #         FFT_plots.append(subPlotFFTs(fft_x[i], fft_y[i], axis[i], title, max_fours[i], np.mean(noise_floor[i])))
-        #         ax_st = ax_end + 2
-        #         ax_end = ax_st + 15
-
-        #         #Rasterizes the plot/figures and converts to png)
-        #     FFT_plt_img.append(plotToPdf(report))
-        #     plt.clf()
-            # Plotting IQ Data
         IQ_plots = []
         IQ_plt_img = []
         axis = []
@@ -1520,80 +1134,9 @@ def main(iterations):
 
         if(strict_failed):
             break
-        
-    # log.pvpkg_log_info("SHIPTEST", "Data collection complete")
-
-    # #Pass/Fail final page
-    # pdf.showPage()
-    # page_count += 1
-
-    # #Only sections of the header, so coded seperately
-    # #Positional Values
-    # header_font_size = 10
-    # header_x, header_y = 633, 584
-    # logo_width, logo_height = 75, 25
-    # logo_x, logo_y = header_x - logo_width - 2, header_y - 17
-    # pg_x, pg_y = 650,10
-
-    # #Header Writing
-    # header = pdf.beginText()
-    # header.setTextOrigin(header_x, header_y)
-    # header.setFont(font, header_font_size*0.6)
-    # header.textLine(text=("Unit Number: " + serial_num))
-    # header.textLine(text=(formattedDate))
-    # pdf.drawText(header)
-
-    # #Drawing logo
-    # drawLogo(pdf, logo_x, logo_y, logo_width, logo_height)
-
-    # #Page Number
-    # pg_num = pdf.beginText()
-    # pg_num.setTextOrigin(pg_x, pg_y)
-    # pg_num.setFont(font, header_font_size)
-    # pg_num.textLine(text=("Page " + str(page_count) + " of " + str(page_total)))
-    # pdf.drawText(pg_num)
-
-
-    # #Positional values
-    # title_font_size = 26
-    # title_x, title_y = 2, 575
-    # summary_width, summary_height = 250, 150
-    # summary_x = 10
-    # snr_x=  summary_x
-
-    # #Setting up title
-    # title = pdf.beginText()
-    # title.setTextOrigin(title_x, title_y)
-    # title.setFont(font, title_font_size)
-    # title.textLine(text=("Summary Page for: " + unit_name + " - " + formattedDate))
-    # pdf.drawText(title)
-
-    # summary_nump = np.asarray(summary_info)
-
-    # summary_table_info = [["Summary Table: "], ["Run", "SNR check", "Frequency check", "Spur check", "Gain variation check"]]
-
-    # for i, snr, freq, spur, gain in zip(range(counter), snr_bools, freq_bools, spur_bools, gain_bools):
-    #     summary_table_info.append([str(i+1), isPass(snr), isPass(freq), isPass(spur), isPass(gain)])
-
-    # summary = Table(summary_table_info, style=[('GRID', (0,1), (4, counter+1), 1, colors.black),
-    #                             ('BACKGROUND', (0,1), (2,1), '#D5D6D5')])
-
-    # # drawOn() positions the table by its bottom-left corner so subtract the table height
-    # _, table_height = summary.wrapOn(pdf, summary_width, summary_height)
-    # summary_y = title_y - 30 - table_height
-    # summary.drawOn(pdf, summary_x, summary_y)
-
-    # os.chdir(output_dir) #Ensuring we are saving in the output directory
-    # log.pvpkg_log_info("SHIPTEST", "Saving PDF report to " + output_dir + "/" + file_title)
-    # pdf.save() #saving the pdf
 
     log.pvpkg_log_info("SHIPTEST", "Data collection complete")
 
-    # Pass/Fail final page
-
-    # report.new_page()
-    # report.insert_text_large("Summary Page for: " + unit_name + " - " + formattedDate)
-    # report.insert_line_separator()
     report.new_page()
     report.insert_text_large("Testing Summary")
 
