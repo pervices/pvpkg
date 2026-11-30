@@ -15,6 +15,7 @@ root on some drivers.
 """
 
 import subprocess
+import time
 
 from . import log
 
@@ -275,6 +276,8 @@ class NetworkDebug:
             row = table.get(iface)
             if row is None:
                 log.pvpkg_log_warning(_COMPONENT, f"{iface} not found in netstat -i output")
+                while True:
+                    time.sleep(5)
                 row = {}
             # Add the stats for the relevant interface to the dict to return.
             stats.append(row)
