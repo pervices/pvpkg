@@ -1147,7 +1147,7 @@ def main(iterations):
     report.insert_table(summary_table_info, x_offset=0, title="Summary Table", fontsize=9)
 
     os.makedirs(output_dir, exist_ok=True)
-    log.pvpkg_log_info("SHIPTEST", "Saving PDF report to " + output_dir)
+    log.pvpkg_log_info("SHIPTEST", "Saving PDF report to " + report.get_filename())
     report.save()
 
 main(generate)
