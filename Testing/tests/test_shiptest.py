@@ -14,6 +14,7 @@ import sys
 import re
 import subprocess
 import threading
+import string
 import argparse
 import numpy as np
 import matplotlib
@@ -102,9 +103,9 @@ try:
 except:
     sys.exit("Invalid product. Only v (Vaunt), t (Tate), l (Lily), a (Avery) and b (BasebandTate) are supported")
 
-channel_names = ["A", "B", "C", "D", "E", "F", "G", "H"]
+channel_names = list(string.ascii_uppercase)#["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]
 
-#max channels is 4 if no -c flag is passed, if -c flag is passed max channels is the greatest channel number passed
+#max channels is 4 if no -c flag is passed, if -c flag is passed max channels is the largest channel number passed
 
 max_channels=4
 
