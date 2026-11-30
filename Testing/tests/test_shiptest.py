@@ -104,16 +104,9 @@ except:
 
 channel_names = ["A", "B", "C", "D", "E", "F", "G", "H"]
 
-if(product == "Vaunt"):
-    max_channels = 4
-elif(product == "Avery"):
-    max_channels = 4
-elif(product == "Tate"):
-    max_channels = 4
-elif(product == "Lily"):
-    max_channels = 4
-elif(product == "BasebandTate"):
-    max_channels = 8
+#max channels is 4 if no -c flag is passed, if -c flag is passed max channels is the greatest channel number passed
+
+max_channels=4
 
 if targs.channels != None:
     channel_list = targs.channels # Channel list used for testing. Example [2 4]
@@ -122,18 +115,8 @@ else:
     channel_list=None
     num_channels=max_channels 
 
-try:
-    assert 1 <= num_channels <= max_channels
-except AssertionError:
-    sys.exit("ERROR: Invalid number of channels selected")
-
 if channel_list != None:
     channel_names = [channel_names[c] for c in channel_list]
-    for c in channel_list:
-        try:
-            assert 0 <= c < max_channels
-        except:
-            sys.exit("ERROR: One of the channel numbers selected exceeds the number of channels available.")
 else:
     channel_names = channel_names[0:num_channels]
 
@@ -701,7 +684,7 @@ def main(iterations):
     report.num_channels = num_channels
     report.channel_names = channel_names
     report.channel_list = targs.channels
-    report.eight_ch_title = (product == "BasebandTate" and num_channels > 4)
+    report.eight_ch_title = (num_channels > 4)
 
     report.insert_title_page("Ship Test Report: " + unit_name + " - " + serial_num)
 
