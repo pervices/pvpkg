@@ -96,14 +96,14 @@ os.makedirs(output_dir, exist_ok=True)
 
 #Asking what test to run and how many channels to run
 #NOTE: I think this could be expanded to just choosing which channels on the unit to test
-product = targs.product #UPDATE HERE
+product = targs.product
 try:
     if (product != "Tate" and product != "Vaunt" and product != "Avery" and product != "Lily" and product != "BasebandTate"):
         raise(ValueError)
 except:
     sys.exit("Invalid product. Only v (Vaunt), t (Tate), l (Lily), a (Avery) and b (BasebandTate) are supported")
 
-channel_names = list(string.ascii_uppercase)#["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]
+channel_names = list(string.ascii_uppercase)
 
 #max channels is 4 if no -c flag is passed, if -c flag is passed max channels is the largest channel number passed
 
@@ -956,13 +956,13 @@ def main(iterations):
         fig, (ax1, ax2) = plt.subplots(1, 2)
         colours = [
             "#035F94",  # Channel A
-            "#89E8AF",  # Channel B
-            "#ECF411",  # Channel C
-            "#E20EC2",  # Channel D
-            "#B98005",  # Channel E
+            "#029B72",  # Channel B
+            "#B98005",  # Channel C
+            '#882255',  # Channel D
+            "#ECF411",  # Channel E
             '#56B4E9',  # Channel F
-            "#029B72",  # Channel G
-            '#882255',  # Channel H
+            "#89E8AF",  # Channel G
+            "#E20EC2",  # Channel H
 ]
         for i, colour in zip(range(num_channels), colours):
             ax1.set_title("All Channels - Real Data")
