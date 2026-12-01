@@ -13,6 +13,7 @@ import time
 import subprocess
 import sys
 import datetime
+import signal
 from . import network_debug
 
 # UHD IMPORT NOTE:
@@ -81,7 +82,13 @@ def run_tx(csnk, channels, stack, sample_rate, wave_freq):
 
         # Run.
         csnk.set_start_time(uhd.time_spec(frame[0])) #frame[0]= tx_stack[10, ] in fund_freq test
+        blocked = signal.pthread_sigmask(signal.SIG_BLOCK, [])
+        if signal.SIGTERM in blocked:
+            log.pvpkg_log_warning("ENGINE", "ADGYUXC 3 SIGTERM masked")
         flowgraph.run()
+        blocked = signal.pthread_sigmask(signal.SIG_BLOCK, [])
+        if signal.SIGTERM in blocked:
+            log.pvpkg_log_warning("ENGINE", "ADGYUXC 4 SIGTERM masked")
         #print("tx time spec is:", uhd.time_spec(frame[0]))
         for hed in heds:
             hed.reset()
@@ -153,6 +160,10 @@ def run_rx(csrc, channels, stack, sample_rate, _vsnk, timeout_occured):
             # Increment the vsnk_iter to check if the next channel has all samples
             vsnk_iter = vsnk_iter + 1
 
+    blocked = signal.pthread_sigmask(signal.SIG_BLOCK, [])
+    if signal.SIGTERM in blocked:
+        log.pvpkg_log_warning("ENGINE", "ADGYUXC 2 SIGTERM masked")
+
     flowgraph.stop()
     flowgraph.wait()
 
@@ -164,6 +175,12 @@ def run_rx(csrc, channels, stack, sample_rate, _vsnk, timeout_occured):
 # run_helper is run as it's own process, which then spawns tx and rx threads
 def run_helper(channels, wave_freq, tx_gain, rx_gain, tx_stack, rx_stack, tx_duration, rx_duration, tx_sample_rate, rx_sample_rate, tx_center_freq, rx_center_freq, sink_arr, addr, tx_lo_offset=None, rx_lo_offset=None):
     from . import crimson
+
+    # Calling pthread_sigmask with an empty set changes nothing and returns the current mask,
+    # here for the helper's main thread.
+    blocked = signal.pthread_sigmask(signal.SIG_BLOCK, [])
+    if signal.SIGTERM in blocked:
+        log.pvpkg_log_warning("ENGINE", "ADGYUXC 1 SIGTERM masked")
 
     rx_timeout_occured = threading.Event()
 
@@ -185,6 +202,10 @@ def run_helper(channels, wave_freq, tx_gain, rx_gain, tx_stack, rx_stack, tx_dur
         tx_thread.start()
     if(rx_thread != None):
         rx_thread.start()
+
+    # Wait in case the
+    time.sleep(5)
+
 
     # Wait for thread to finish with a timeout
     if(tx_thread != None):
