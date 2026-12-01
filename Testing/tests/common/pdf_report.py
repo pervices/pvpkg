@@ -8,6 +8,7 @@ except ImportError:
     from backports.zoneinfo import ZoneInfo
 import os
 import subprocess
+import re
 #PDF IMPORTS
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
@@ -609,6 +610,13 @@ class ClassicShipTestReport:
         os.system("touch hold.txt")
         os.system("grep '0/time/fw_version' shiptest_out.txt -A 20 > hold.txt")
 
+        # Helper to extract "SERIAL XX" (or "" if not programmed / not present)
+        def _get_eeprom_serial(grep_target):
+            raw = subprocess.getstatusoutput(f"cat shiptest_out.txt | grep {grep_target} -A 1 | tail -n 1 | cut -d ':' -f2-")[1].strip()
+            matches = re.findall(r"SERIAL [a-zA-Z]{1,2}", raw)
+            return matches[0] if len(matches) == 1 else ""
+
+        # Setting up time array to hold board data (10 items including Board Serial No.)
         time = []
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'Board Version' | cut --complement -d ':' -f1")[1])
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'Branch' | cut --complement -d ':' -f1")[1])
@@ -619,6 +627,7 @@ class ClassicShipTestReport:
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse02' | cut --complement -d ':' -f1")[1])
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse03' | cut --complement -d ':' -f1")[1])
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'GCC' | cut --complement -d ':' -f1")[1])
+        time.append(_get_eeprom_serial("time/eeprom"))
 
         if self.channel_list is not None:
             ch_indices = self.channel_list
@@ -632,7 +641,7 @@ class ClassicShipTestReport:
 
         num_channels = len(ch_indices)
         channel_names = self.channel_names[:num_channels]
-        
+
 
         # Setting up rx dictionary to hold board data
         rx_info = {}
@@ -649,6 +658,7 @@ class ClassicShipTestReport:
             rx_info["RX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse02' | cut --complement -d ':' -f1")[1])
             rx_info["RX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse03' | cut --complement -d ':' -f1")[1])
             rx_info["RX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'GCC' | cut --complement -d ':' -f1")[1])
+            rx_info["RX: " + name].append(_get_eeprom_serial(f"rx/{ch_idx}/eeprom"))
 
         # Setting up tx dictionary to hold board data
         tx_info = {}
@@ -664,12 +674,13 @@ class ClassicShipTestReport:
             tx_info["TX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse02' | cut --complement -d ':' -f1")[1])
             tx_info["TX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse03' | cut --complement -d ':' -f1")[1])
             tx_info["TX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'GCC' | cut --complement -d ':' -f1")[1])
+            tx_info["TX: " + name].append(_get_eeprom_serial(f"tx/{ch_idx}/eeprom"))
 
         # Removing the temp files from the systems
         os.system("rm hold.txt")
         os.system("rm shiptest_out.txt")
 
-        # Using (-1, -1) so grid and header shading automatically cover all rows
+        # Using (-1, -1) so grid and header shading automatically cover all rows (including Board Serial No.)
                 # Keep full-size styling for all channel counts
         board_styles = [
             ("GRID", (0, 0), (-1, -1), 1, colors.black),
@@ -686,6 +697,8 @@ class ClassicShipTestReport:
         board_x = 20
         board_y = 600 - rowHeight * 16.25
 
+        has_board_serial = bool(time[9] or any(vals[9] for vals in rx_info.values()) or any(vals[9] for vals in tx_info.values()))
+
         row_labels = [
             ["Board"],
             ["Branch"],
@@ -698,6 +711,8 @@ class ClassicShipTestReport:
             ["GCC"]
         ]
 
+        if has_board_serial:
+            row_labels.append(["Board Serial No."])
         num_rows = len(row_labels)
 
         # 1. Time Board table (Page 1)

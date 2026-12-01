@@ -84,7 +84,7 @@ except AssertionError:
     sys.exit("ERROR: For formatting, please input a value within 1 to 5. Try again:")
 
 #Making file and doc title
-date = datetime.datetime.now() 
+date = datetime.datetime.now()
 formattedDate = date.isoformat("-", "minutes").replace(':',"-")
 file_title = "ship_report_" + serial_num + "_" + formattedDate + ".pdf"
 doc_title = "ship_report_" + serial_num + "_" + formattedDate
@@ -111,10 +111,10 @@ max_channels=4
 
 if targs.channels != None:
     channel_list = targs.channels # Channel list used for testing. Example [2 4]
-    num_channels= len(channel_list) # The number of channels to test. 
-else: 
+    num_channels= len(channel_list) # The number of channels to test.
+else:
     channel_list=None
-    num_channels=max_channels 
+    num_channels=max_channels
 
 if channel_list != None:
     channel_names = [channel_names[c] for c in channel_list]
@@ -182,7 +182,7 @@ os.system('uhd_usrp_info --all > shiptest_out.txt')
 os.system("touch hold.txt")
 os.system("grep '0/time/fw_version' shiptest_out.txt -A 15 > hold.txt")
 
-''' 
+'''
     Setting up eeprom check
  EEPROM errors are detected when there is no board SERIAL identifier found.
  There are 2 cases where EEPROM errors must not be thrown and the program should not exit:
@@ -211,7 +211,7 @@ elif(product == "Tate" or product == "BasebandTate"):
 def check_eeprom(raw_eep, eeprom_supported, serial_supported):
   """
     Helper function to validate raw EEPROM output against rtm version
-    
+
     Returns:
         (should_throw_error, extracted_serial):
             - should_throw_error (bool): True if the EEPROM failed validation.
@@ -754,7 +754,7 @@ def main(iterations):
             channel_list = it["channels"]
         else:
             channel_list = list(range(num_channels))
-        
+
         vsnk = engine.run(channel_list, it["wave_freq"], it["sample_rate"], it["center_freq"], it["tx_gain"], it["rx_gain"], tx_stack, rx_stack, device_ip)
 
         log.pvpkg_log_info("SHIPTEST", "Completed data collection for run " + str(counter))
