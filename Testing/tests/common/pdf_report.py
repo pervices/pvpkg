@@ -46,6 +46,8 @@ class ClassicShipTestReport:
     # This should not be here for obvious reasons
     num_channels = 4
     channel_names = ["Channel A", "Channel B", "Channel C", "Channel D"]
+    eight_ch_title = False # To make sure that 8 channels get printed in the title page only for shiptest when using 8r8t
+    channel_list = None # Tracks channel names that are chosen with -c flag for shiptest
     # This stores the elements temporarily before calling draw all
     buffer = []
     # XObject used to store the logo so it only needs to be stored once per PDF
@@ -598,19 +600,15 @@ class ClassicShipTestReport:
         table.drawOn(self.c, 50, self.cursor_y - table._height)
         self.cursor_y -= table._height + 10
 
-
     def insert_unit_table(self):
-        # This is copied from shiptest.py
-
         # Skip network discovery and query the unit directly at its known management addr
         uhd_args_flag = f'--args="addr={self.addr}"'
 
-        # organizing info in order of time, tx, and rx using gterminal grep
-        os.system(f'uhd_usrp_info {uhd_args_flag} --all > shiptest_out.txt')
+        # organizing info in order of time, tx, and rx using terminal grep
+        os.system(f"uhd_usrp_info {uhd_args_flag} --all > shiptest_out.txt")
         os.system("touch hold.txt")
-        os.system("grep '0/time/fw_version' shiptest_out.txt -A 15 > hold.txt")
+        os.system("grep '0/time/fw_version' shiptest_out.txt -A 20 > hold.txt")
 
-        # Setting up time array to hold board data
         time = []
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'Board Version' | cut --complement -d ':' -f1")[1])
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'Branch' | cut --complement -d ':' -f1")[1])
@@ -622,13 +620,24 @@ class ClassicShipTestReport:
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse03' | cut --complement -d ':' -f1")[1])
         time.append(subprocess.getstatusoutput("cat hold.txt | grep 'GCC' | cut --complement -d ':' -f1")[1])
 
-        num_channels = self.num_channels
-        channel_names = self.channel_names
+        if self.channel_list is not None:
+            ch_indices = self.channel_list
+        else:
+            ch_indices = list(range(self.num_channels))
+
+        # Use compact 2-group layout if eight_ch_title is enabled AND either >4 channels OR any channel index >= 4
+        is_eight_ch = self.eight_ch_title and (len(ch_indices) > 4 or any(c >= 4 for c in ch_indices))
+        if not self.eight_ch_title:
+            ch_indices = ch_indices[:4]
+
+        num_channels = len(ch_indices)
+        channel_names = self.channel_names[:num_channels]
+        
 
         # Setting up rx dictionary to hold board data
         rx_info = {}
-        for i, name in zip(range(num_channels), channel_names): #NOTE: This might be more efficent with numpy arrays
-            os.system("grep 'rx/{}/fw_version' shiptest_out.txt -A 15 > hold.txt".format(i))
+        for ch_idx, name in zip(ch_indices, channel_names): #NOTE: This might be more efficent with numpy arrays
+            os.system("grep 'rx/{}/fw_version' shiptest_out.txt -A 20 > hold.txt".format(ch_idx))
 
             rx_info["RX: " + name] = []
             rx_info["RX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Board Version' | cut --complement -d ':' -f1")[1])
@@ -641,11 +650,10 @@ class ClassicShipTestReport:
             rx_info["RX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Fuse03' | cut --complement -d ':' -f1")[1])
             rx_info["RX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'GCC' | cut --complement -d ':' -f1")[1])
 
-
         # Setting up tx dictionary to hold board data
         tx_info = {}
-        for i, name in zip(range(num_channels), channel_names):
-            os.system("grep 'tx/{}/fw_version' shiptest_out.txt -A 15 > hold.txt".format(i))
+        for ch_idx, name in zip(ch_indices, channel_names):
+            os.system("grep 'tx/{}/fw_version' shiptest_out.txt -A 20 > hold.txt".format(ch_idx))
             tx_info["TX: " + name] = []
             tx_info["TX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Board Version' | cut --complement -d ':' -f1")[1])
             tx_info["TX: " + name].append(subprocess.getstatusoutput("cat hold.txt | grep 'Branch' | cut --complement -d ':' -f1")[1])
@@ -661,70 +669,106 @@ class ClassicShipTestReport:
         os.system("rm hold.txt")
         os.system("rm shiptest_out.txt")
 
-        #Adding the time, tx, rx board info in a table
-        board_styles = ([
-                        ('GRID', (0,0), (self.num_channels+1, 9), 1, colors.black),
-                        ('FONTSIZE', (1,4), (self.num_channels+1, 5),7.8),
-                        ('BACKGROUND', (0, 0), (self.num_channels+1,0), '#D5D6D5'),
-                        ('BACKGROUND', (0, 0), (0,9), '#D5D6D5'),
-                        ('VALIGN', (0,0), (-1, -1), 'MIDDLE')
-                    ])
+        # Using (-1, -1) so grid and header shading automatically cover all rows
+                # Keep full-size styling for all channel counts
+        board_styles = [
+            ("GRID", (0, 0), (-1, -1), 1, colors.black),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("FONTSIZE", (1, 4), (-1, 5), 7.8),
+            ("BACKGROUND", (0, 0), (-1, 0), "#D5D6D5"),
+            ("BACKGROUND", (0, 0), (0, -1), "#D5D6D5"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ]
 
-
-        #Positional Values
-        title_font_size = 26
-        title_x = 100
-        title_y = 700
-        list_font_size = 14
-        list_x = title_x - 5
-        list_y = title_y - 100
-        logo_x, logo_y = 550, 450
-        logo_width, logo_height = 200, 100
+        colWidth = 1.5 * inch
+        rowHeight = 0.19 * inch
         board_width, board_height = 100, 100
-        colWidth, rowHeight = (1.5*inch), (0.2*inch)
-        board_x, board_y = 20, list_y - rowHeight*16.25
+        board_x = 20
+        board_y = 600 - rowHeight * 16.25
 
-        #Time Board table
-        board_info = [["Time Board Information: "], ["Board"], ["Branch"], ["Revision"], ["Date"], ["MCU Serial"], ["Fuse 00"], ["Fuse 02"], ["Fuse 03"], ["GCC"]]
-        for z in range(len(time)):
-            board_info[z+1].append((time[z]))
+        row_labels = [
+            ["Board"],
+            ["Branch"],
+            ["Revision"],
+            ["Date"],
+            ["MCU Serial"],
+            ["Fuse 00"],
+            ["Fuse 02"],
+            ["Fuse 03"],
+            ["GCC"]
+        ]
 
-        board_table = Table(board_info, colWidths=colWidth, rowHeights=rowHeight, style=board_styles)
+        num_rows = len(row_labels)
+
+        # 1. Time Board table (Page 1)
+        board_info = [["Time Board Information: "]] + [
+            list(r) for r in row_labels
+        ]
+        for r_idx in range(num_rows):
+          board_info[r_idx + 1].append(time[r_idx])
+
+        board_table = Table(
+            board_info,
+            colWidths=colWidth,
+            rowHeights=rowHeight,
+            style=board_styles,
+        )
         board_table.wrapOn(self.c, board_width, board_height)
         board_table.drawOn(self.c, board_x, board_y)
-        board_y -= rowHeight*11
+        board_y -= rowHeight * 12
 
-        # graph_max = int(np.ceil(self.num_channels/4))
-        graph_max = 1
+        num_groups = (num_channels+3) // 4
 
-        for z in range(graph_max): #This ensures theres columns per page
+        # 2. TX Board tables (all groups stay on Page 1: TX A-D, then TX E-H)
+        for g in range(num_groups):
+          start, end = g * 4, min((g * 4) + 4, num_channels)
+          board_info = [["TX Board Information: "]] + [
+              list(r) for r in row_labels
+          ]
+          for ch_idx, name in zip(
+              ch_indices[start:end], channel_names[start:end]
+          ):
+            board_info[0].append(chr(65 + ch_idx))
+            for r_idx in range(num_rows):
+              board_info[r_idx + 1].append(tx_info["TX: " + name][r_idx])
 
-            start, end = z*4, (z*4)+4 #only have to be calculated once
+          board_table = Table(
+              board_info,
+              colWidths=colWidth,
+              rowHeights=rowHeight,
+              style=board_styles,
+          )
+          board_table.wrapOn(self.c, board_width, board_height)
+          board_table.drawOn(self.c, board_x, board_y)
+          board_y -= rowHeight * 12
 
-            #Adding Tx Board Table
-            board_info = [["TX Board Information: "], ["Board"], ["Branch"], ["Revision"], ["Date"], ["MCU Serial"], ["Fuse 00"], ["Fuse 02"], ["Fuse 03"], ["GCC"]]
-            for i, name in zip(range(start, end), channel_names[start:end]):
-                board_info[0].append(chr(65+i))
-                for z in range(len(tx_info["TX: " + name])):
-                    board_info[z+1].append((tx_info["TX: " + name][z]))
+        # If >4 channels, move RX tables to Page 2 so nothing gets squished
+        if num_groups > 1:
+          self.new_page()
+          board_y = self.cursor_y - rowHeight * 11.5
 
-            board_table = Table(board_info, colWidths=colWidth, rowHeights=rowHeight, style=board_styles)
-            board_table.wrapOn(self.c, board_width, board_height)
-            board_table.drawOn(self.c, board_x, board_y)
-            board_y -= rowHeight*11
+        # 3. RX Board tables (Page 1 if <=4 ch; Page 2 if >4 ch: RX A-D, then RX E-H)
+        for g in range(num_groups):
+          start, end = g * 4, min((g * 4) + 4, num_channels)
+          board_info = [["RX Board Information: "]] + [
+              list(r) for r in row_labels
+          ]
+          for ch_idx, rxname in zip(
+              ch_indices[start:end], channel_names[start:end]
+          ):
+            board_info[0].append(chr(65 + ch_idx))
+            for r_idx in range(num_rows):
+              board_info[r_idx + 1].append(rx_info["RX: " + rxname][r_idx])
 
-            #Adding Rx Board Table
-            board_info = [["RX Board Information: "], ["Board"], ["Branch"], ["Revision"], ["Date"], ["MCU Serial"], ["Fuse 00"], ["Fuse 02"], ["Fuse 03"], ["GCC"]]
-
-            for q, rxname in zip(range(start, end), channel_names[start:end]):
-                board_info[0].append(chr(65+q))
-                for z in range(len(rx_info["RX: " + rxname])):
-                    board_info[z+1].append((rx_info["RX: " + rxname][z]))
-
-            board_table = Table(board_info, colWidths=colWidth, rowHeights=rowHeight, style=board_styles)
-            board_table.wrapOn(self.c, board_width, board_height)
-            board_table.drawOn(self.c, board_x, board_y)
-
+          board_table = Table(
+              board_info,
+              colWidths=colWidth,
+              rowHeights=rowHeight,
+              style=board_styles,
+          )
+          board_table.wrapOn(self.c, board_width, board_height)
+          board_table.drawOn(self.c, board_x, board_y)
+          board_y -= rowHeight * 12
 
 if __name__ == "__main__":
     # Test Function
