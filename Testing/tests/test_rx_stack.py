@@ -154,7 +154,7 @@ def main():
     flowgraph.stop()
     flowgraph.wait()
 
-    # Print the difference between netstat -i and ethtool -S for the relevant interfaces after running the test
+    # Print the difference between sysfs statistics for interfaces and ethtool -S for the relevant interfaces after running the test
     network_logger.compare_to_present()
 
     #Test 1: assure length of all Rx samples received are as expected

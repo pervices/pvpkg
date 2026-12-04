@@ -259,7 +259,7 @@ def run(channels, wave_freq, sample_rate, center_freq, tx_gain, rx_gain, tx_stac
     time_limit = max(tx_duration, rx_duration) + 30
     helper_process.join(time_limit)
 
-    # Print the difference between netstat -i and ethtool -S for the relevant interfaces after running the test
+    # Print the difference between sysfs statistics for interfaces and ethtool -S for the relevant interfaces after running the test
     network_logger.compare_to_present()
 
     flowgraph_timeout = False
@@ -339,7 +339,7 @@ def manual_tune_run(channels, wave_freq, tx_sample_rate, rx_sample_rate, tx_cent
     time_limit = max(tx_duration, rx_duration) + 30
     helper_process.join(time_limit)
 
-    # Print the difference between netstat -i and ethtool -S for the relevant interfaces after running the test
+    # Print the difference between sysfs statistics for interfaces and ethtool -S for the relevant interfaces after running the test
     network_logger.compare_to_present()
 
     flowgraph_timeout = False

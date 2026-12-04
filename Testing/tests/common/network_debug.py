@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-network_debug.py - snapshot netstat -i and ethtool -S counters for the
+network_debug.py - snapshot the kernel's interface counters
+(/sys/class/net/<iface>/statistics/) and ethtool -S counters for the
 interfaces that route to a fixed set of IPs, then diff against a later
 snapshot.
 
@@ -10,10 +11,12 @@ Usage:
     ...                      # run your test
     nd.compare_to_present()  # prints what changed
 
-Requires: iproute2 (ip), net-tools (netstat), ethtool. ethtool -S may need
-root on some drivers.
+Requires: iproute2 (ip), ethtool. ethtool -S may need root on some drivers.
+
+The sysfs statistics are a superset of the counters netstat -i shows.
 """
 
+import os
 import subprocess
 
 from . import log
@@ -49,10 +52,12 @@ def _build_ignored_stats():
     including counters added by a new driver or firmware, is always printed."""
     ignored = set()
 
-    # netstat -i statistics to ignore ----------
+    # sysfs (/sys/class/net/<iface>/statistics/) statistics to ignore ----------
 
-    # packets transferred successfully.
-    ignored.update(["RX-OK", "TX-OK"])
+    # bytes/packets: totals for successfully transferred packets.
+    # multicast: received multicast packets.
+    # Every other file there counts an error or drop, so it is always printed.
+    ignored.update(["rx_bytes", "rx_packets", "tx_bytes", "tx_packets", "multicast"])
 
     # ethtool -S statistics to ignore ----------
 
@@ -175,7 +180,7 @@ class NetworkDebug:
             fields = line.split()
             if len(fields) >= 2:
                 # VLAN/macvlan names show as "eth0.100@eth0";
-                # Keep the part before '@' which is the name ethtool/netstat expect.
+                # Keep the part before '@' which is the name ethtool and sysfs expect.
                 # For most interfaces the split does nothing.
                 devs.append(fields[1].split("@")[0])
 
@@ -229,56 +234,39 @@ class NetworkDebug:
             log.pvpkg_log_warning(_COMPONENT, "none of the target IPs are assigned to an interface with a link "
                                   "on this host; no interfaces will be checked.")
 
-        # Store initial netstat -i info
-        self.netstat_stats = self._collect_netstat()
+        # Store initial sysfs statistics
+        self.sysfs_stats = self._collect_sysfs()
         # Store initial ethtool -S info
         self.ethtool_stats = self._collect_ethtool()
 
     # ---- collection -------------------------------------------------------
 
     @staticmethod
-    def _parse_netstat_i():
-        """Run `netstat -i` once and return a nested dict of {iface: {column: value}}."""
-        out = _run(["netstat", "-i"])
-        lines = out.splitlines()
-
-        # Column titles
-        header = None
-
-        table = {}
-        for line in lines:
-            # The current line
-            fields = line.split()
-            # Skip blank lines
-            if not fields:
-                continue
-            # Get the column title
-            if fields[0] == "Iface":
-                header = fields
-                continue
-            # Skip every line before the column titles are set. (Skip the line "Kernel Interface table")
-            if header is None:
-                continue
-            # Add an entry to the dict for fields[0] (the interfact name) containing tuples (column_name[n], value[n]);
-            # zip converts the column name slice (header[1:]) and value (fields[1:]) to tuples
-            table[fields[0]] = dict(zip(header[1:], fields[1:]))
-        return table
-
-    def _collect_netstat(self):
-        """Return a list of dicts {column: value} from netstat -i containing the relevant interfaces."""
-        # Get netstat -i for all interfaces
-        table = self._parse_netstat_i()
-        stats = []
-        # For every relevant interface
-        for iface in self.interfaces:
-            # Get the values returns by netstat for the given relevant interface.
-            row = table.get(iface)
-            if row is None:
-                log.pvpkg_log_warning(_COMPONENT, f"{iface} not found in netstat -i output")
-                row = {}
-            # Add the stats for the relevant interface to the dict to return.
-            stats.append(row)
+    def _read_sysfs_stats(iface):
+        """Read every counter in /sys/class/net/<iface>/statistics/ and return a
+        new dict {file name: value string}. Returns {} (and logs a warning) if the
+        directory can't be listed or a counter can't be read."""
+        stats_dir = f"/sys/class/net/{iface}/statistics"
+        stats = {}
+        try:
+            # Read every file in the iface's staistics older
+            for name in os.listdir(stats_dir):
+                with open(os.path.join(stats_dir, name)) as f:
+                    # Add result to dict
+                    stats[name] = f.read().strip()
+        except OSError as e:
+            # ENOENT: the interface disappeared since the baseline.
+            log.pvpkg_log_warning(_COMPONENT, f"unable to read sysfs statistics for {iface}: {e}")
+            return {}
         return stats
+
+    def _collect_sysfs(self):
+        """Return a list (one new dict per interface, in self.interfaces order) of sysfs statistics."""
+        result = []
+        for iface in self.interfaces:
+            # Append the interface's statistics
+            result.append(self._read_sysfs_stats(iface))   # one dict per interface
+        return result
 
     @staticmethod
     def _parse_ethtool_s(iface):
@@ -347,7 +335,7 @@ class NetworkDebug:
 
     def _report(self, label, old_list, new_list):
         """Print changes between old_list and new_list, except for statistics
-        in IGNORED_STATS. label is the source of the list. (i.e. netstat)
+        in IGNORED_STATS. label is the source of the list (i.e. "ethtool -S").
         Returns a tuple (total changes, unexpected changes printed)."""
         total_changes = 0
         unexpected_changes = 0
@@ -374,7 +362,7 @@ class NetworkDebug:
         return total_changes, unexpected_changes
 
     def compare_to_present(self):
-        """Print the differences between the original values returned by netstat -i ethtool -S and
+        """Print the differences between the original sysfs and ethtool -S statistics and
         their current value, skipping expected traffic-volume statistics."""
 
         # Print a warning no matching network interfaces were found to avoid looking clean
@@ -382,20 +370,20 @@ class NetworkDebug:
             log.pvpkg_log_warning(_COMPONENT, "network statistics not compared; no interfaces to check")
             return
 
-        # Get the new values of netstat -i and ethtool -S
-        new_netstat = self._collect_netstat()
+        # Get the new sysfs and ethtool -S statistics
+        new_sysfs = self._collect_sysfs()
         new_ethtool = self._collect_ethtool()
         # Print the comparison
-        netstat_total, netstat_unexpected = self._report("netstat -i", self.netstat_stats, new_netstat)
+        sysfs_total, sysfs_unexpected = self._report("sysfs statistics", self.sysfs_stats, new_sysfs)
         ethtool_total, ethtool_unexpected = self._report("ethtool -S", self.ethtool_stats, new_ethtool)
 
         # Nothing changed at all, not even traffic counters: no traffic reached
         # these interfaces, so a clean result would be meaningless.
-        if netstat_total + ethtool_total == 0:
+        if sysfs_total + ethtool_total == 0:
             log.pvpkg_log_warning(_COMPONENT, "no network statistics changed on any interface; "
                                   "no traffic was detected")
 
-        if netstat_unexpected + ethtool_unexpected == 0:
+        if sysfs_unexpected + ethtool_unexpected == 0:
             log.pvpkg_log_info(_COMPONENT, "No unexpected changes in network statistics detected")
 
 

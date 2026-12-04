@@ -55,7 +55,7 @@ def test(it):
         log.pvpkg_log_warning("TX_RATE", "No tx channels on this device. Skipping tx rate test")
         return
 
-    # Print the difference between netstat -i and ethtool -S for the relevant interfaces after running the test
+    # Print the difference between sysfs statistics for interfaces and ethtool -S for the relevant interfaces after running the test
     network_logger.compare_to_present()
 
     # Set test_fail to the return code of the first failed iteration

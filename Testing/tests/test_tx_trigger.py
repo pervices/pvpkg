@@ -36,7 +36,7 @@ def test(it):
     channels_str = ','.join(str(x) for x in channels)
     test_fail = test_fail | os.system("/usr/lib/uhd/examples/test_tx_trigger --channels={} --path ./test_tx_trig_files/data.txt --start_time={} --period={} --tx_rate={} --tx_center_freq={} --tx_gain={} --setpoint={} --samples={} --num_trigger={} --gating=dsp > {}".format(channels_str, it["start_time"], it["period"], it["sample_rate"], it["center_freq"], it["tx_gain"], it["setpoint"], it["sample_count"], it["num_trigger"], name))
 
-    # Print the difference between netstat -i and ethtool -S for the relevant interfaces after running the test
+    # Print the difference between sysfs statistics for interfaces and ethtool -S for the relevant interfaces after running the test
     network_logger.compare_to_present()
 
     # Flag to indicate that triggers failed to activate

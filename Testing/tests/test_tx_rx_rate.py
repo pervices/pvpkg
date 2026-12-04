@@ -66,7 +66,7 @@ def test(it):
     else:
         iteration_result = os.system("/usr/lib/uhd/examples/benchmark_rate --priority high --tx_rate={} --tx_channels {}  --overrun-threshold 0 --underrun-threshold 0 --drop-threshold 0 --seq-threshold 0".format(it["tx_rate"], list_to_arg_string(tx_channels)))
 
-    # Print the difference between netstat -i and ethtool -S for the relevant interfaces after running the test
+    # Print the difference between sysfs statistics for interfaces and ethtool -S for the relevant interfaces after running the test
     network_logger.compare_to_present()
 
     # Set test_fail to the return code of the first failed iteration
