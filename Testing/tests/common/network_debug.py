@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-network_debug.py - snapshot interface counters (the same ones netstat -i
-shows) and ethtool -S counters for the interfaces that route to a fixed set
-of IPs, then diff against a later snapshot.
+network_debug.py - snapshot netstat -i and ethtool -S counters for the
+interfaces that route to a fixed set of IPs, then diff against a later
+snapshot.
 
 Usage:
     from network_debug import NetworkDebug
@@ -10,11 +10,8 @@ Usage:
     ...                      # run your test
     nd.compare_to_present()  # prints what changed
 
-Requires: iproute2 (ip), ethtool. ethtool -S may need root on some drivers.
-The netstat -i style counters are read from /sys/class/net/<iface>/statistics
-rather than by running netstat: net-tools 1.60 (Ubuntu 20.04/22.04) truncates
-interface names to 8 characters in netstat -i (enp5s0f0np0 -> enp5s0f0), so
-long names never matched.
+Requires: iproute2 (ip), net-tools (netstat), ethtool. ethtool -S may need
+root on some drivers.
 """
 
 import subprocess
@@ -52,7 +49,7 @@ def _build_ignored_stats():
     including counters added by a new driver or firmware, is always printed."""
     ignored = set()
 
-    # netstat -i style statistics to ignore ----------
+    # netstat -i statistics to ignore ----------
 
     # packets transferred successfully.
     ignored.update(["RX-OK", "TX-OK"])
@@ -178,7 +175,7 @@ class NetworkDebug:
             fields = line.split()
             if len(fields) >= 2:
                 # VLAN/macvlan names show as "eth0.100@eth0";
-                # Keep the part before '@' which is the name ethtool and sysfs expect.
+                # Keep the part before '@' which is the name ethtool/netstat expect.
                 # For most interfaces the split does nothing.
                 devs.append(fields[1].split("@")[0])
 
@@ -239,34 +236,49 @@ class NetworkDebug:
 
     # ---- collection -------------------------------------------------------
 
-    # netstat -i column name -> file in /sys/class/net/<iface>/statistics/.
-    # These are the counters net-tools reads for netstat -i (RX-OVR/TX-OVR are
-    # the fifo errors). Keeping netstat's column names as keys means
-    # IGNORED_STATS and the report output are unchanged.
-    _NETSTAT_COLUMNS = {
-        "RX-OK": "rx_packets", "RX-ERR": "rx_errors", "RX-DRP": "rx_dropped", "RX-OVR": "rx_fifo_errors",
-        "TX-OK": "tx_packets", "TX-ERR": "tx_errors", "TX-DRP": "tx_dropped", "TX-OVR": "tx_fifo_errors",
-    }
+    @staticmethod
+    def _parse_netstat_i():
+        """Run `netstat -i` once and return a nested dict of {iface: {column: value}}."""
+        out = _run(["netstat", "-i"])
+        lines = out.splitlines()
 
-    @classmethod
-    def _read_interface_stats(cls, iface):
-        """Return a dict {netstat column: value string} for iface, read from sysfs.
-        Returns {} (and logs a warning) if the interface's statistics can't be read."""
-        row = {}
-        for column, name in cls._NETSTAT_COLUMNS.items():
-            try:
-                with open(f"/sys/class/net/{iface}/statistics/{name}") as f:
-                    row[column] = f.read().strip()
-            except OSError as e:
-                # ENOENT: the interface disappeared since the baseline.
-                log.pvpkg_log_warning(_COMPONENT, f"unable to read {name} for {iface}: {e}")
-                return {}
-        return row
+        # Column titles
+        header = None
+
+        table = {}
+        for line in lines:
+            # The current line
+            fields = line.split()
+            # Skip blank lines
+            if not fields:
+                continue
+            # Get the column title
+            if fields[0] == "Iface":
+                header = fields
+                continue
+            # Skip every line before the column titles are set. (Skip the line "Kernel Interface table")
+            if header is None:
+                continue
+            # Add an entry to the dict for fields[0] (the interfact name) containing tuples (column_name[n], value[n]);
+            # zip converts the column name slice (header[1:]) and value (fields[1:]) to tuples
+            table[fields[0]] = dict(zip(header[1:], fields[1:]))
+        return table
 
     def _collect_netstat(self):
-        """Return a list (one new dict per interface, in self.interfaces order) of
-        netstat -i style counters."""
-        return [self._read_interface_stats(iface) for iface in self.interfaces]
+        """Return a list of dicts {column: value} from netstat -i containing the relevant interfaces."""
+        # Get netstat -i for all interfaces
+        table = self._parse_netstat_i()
+        stats = []
+        # For every relevant interface
+        for iface in self.interfaces:
+            # Get the values returns by netstat for the given relevant interface.
+            row = table.get(iface)
+            if row is None:
+                log.pvpkg_log_warning(_COMPONENT, f"{iface} not found in netstat -i output")
+                row = {}
+            # Add the stats for the relevant interface to the dict to return.
+            stats.append(row)
+        return stats
 
     @staticmethod
     def _parse_ethtool_s(iface):
