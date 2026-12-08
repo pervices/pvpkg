@@ -56,9 +56,10 @@ def ship_test_cyanbaseband(channels):
     sample_rate = 9803922
     sample_count = int(sample_rate/ 10)
     # The highest frequency uses a higher gain because the signal begins to roll off as the frequency gets higher
-    rx_gains = [20, 20, 20, 20, 20, 20, 20, 40, 40]
-    tx_gains = [20, 20, 20, 20, 20, 20, 20, 30, 30]
-    center_freqs = [5000000, 15000000, 200000000, 600000000, 1200000000, 2700000000, 4000000000]
+    rx_gains = [20, 20, 20, 20, 20, 20]
+    tx_gains = [20, 20, 20, 20, 20, 20]
+    # Tx on bbtx has a 2.5GHz low pass filter, cap the test there
+    center_freqs = [5000000, 15000000, 200000000, 600000000, 1200000000, 2500000000]
     for tx_gain, rx_gain, center_freq in zip(tx_gains, rx_gains, center_freqs):
         yield locals()
 
