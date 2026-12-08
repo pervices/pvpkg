@@ -56,7 +56,14 @@ strict_mode = False
 
 targs = test_args.TestArgs(testDesc="A basic loopback test verifying gain/frequency tuning works")
 
-np.set_printoptions(legacy='1.25')
+# Set printing option to match old versions
+# The option was added in 2.0.0,
+if np.lib.NumpyVersion(np.__version__) >= "2.0.0":
+    np.set_printoptions(legacy="1.25")
+#
+else:
+    np.set_printoptions(legacy=False)
+
 matplotlib.rcParams['svg.fonttype'] = 'none'
 
 #USER SET VARIABLES
