@@ -53,7 +53,7 @@ def ship_test_cyanbaseband(channels):
 
     channels = list(range(channels))
     wave_freq = 100000
-    sample_rate = 9803922
+    sample_rate = 1000000
     sample_count = int(sample_rate/ 10)
     # The highest frequency uses a higher gain because the signal begins to roll off as the frequency gets higher
     rx_gains = [20, 20, 20, 20, 20, 20]
