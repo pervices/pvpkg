@@ -158,7 +158,7 @@ if(targs.product == "Vaunt"):
     main(gen.crimson.lo_band().passband_flatness_test(), "Low Band")
 elif(targs.product == "Avery"):
     main(gen.calamine.lo_band.passband_flatness_test(), "Low Band")
-elif(targs.product == "Tate"):
+elif(targs.product == "Tate" or targs.product == "BasebandTate"):
     main(gen.cyan.lo_band.passband_flatness_test(), "Low Band")
 elif(targs.product == "Lily"):
     main(gen.chestnut.lo_band.passband_flatness_test(), "Low Band")
