@@ -8,7 +8,7 @@ def ship_test_crimson(channels):
 
     channels = list(range(channels))
     wave_freq = 100000
-    sample_rate = 9848485
+    sample_rate = 10000000
     sample_count = int(sample_rate/ 10)
     # The highest frequency uses a higher gain because the signal begins to roll off as the frequency gets higher
     tx_gains = [0, 25, 25, 25, 25, 25, 25, 32]
@@ -23,7 +23,7 @@ def ship_test_calamine(channels):
 
     channels = list(range(channels))
     wave_freq = 100000
-    sample_rate = 9848485
+    sample_rate = 10000000
     sample_count = int(sample_rate/ 10)
     # The highest frequency uses a higher gain because the signal begins to roll off as the frequency gets higher
     tx_gains = [0, 25, 25, 25, 25, 30, 25, 30]
@@ -38,7 +38,7 @@ def ship_test_cyan(channels):
 
     channels = list(range(channels))
     wave_freq = 100000
-    sample_rate = 9803922
+    sample_rate = 9615384
     sample_count = int(sample_rate/ 10)
     # The highest frequency uses a higher gain because the signal begins to roll off as the frequency gets higher
     rx_gains = [15, 15, 5, 20, 30, 30, 40, 50, 40]
@@ -53,7 +53,7 @@ def ship_test_cyanbaseband(channels):
 
     channels = list(range(channels))
     wave_freq = 100000
-    sample_rate = 9803922
+    sample_rate = 9615384
     sample_count = int(sample_rate/ 10)
     # The highest frequency uses a higher gain because the signal begins to roll off as the frequency gets higher
     rx_gains = [20, 20, 20, 20, 20, 20]
@@ -69,7 +69,7 @@ def ship_test_chestnut(channels):
 
     channels = list(range(channels))
     wave_freq = 100000
-    sample_rate = 9803922
+    sample_rate = 9615384
     sample_count = int(sample_rate/ 10)
     # The highest frequency uses a higher gain because the signal begins to roll off as the frequency gets higher
     rx_gains = [25, 25, 30, 40, 40, 40, 50, 50, 50, 50]
@@ -699,7 +699,7 @@ class cyan:
             tx_gain = 25
             rx_gain = 25
             center_freq = 100000000
-            sample_rate = 9803922
+            sample_rate = 9615384
             for wave_freq in list(range(-int(0.45*sample_rate),int(0.45*sample_rate+1),int(0.9*sample_rate/24))):
                 # Only test non-zero wave frequencies
                 if wave_freq != 0:
@@ -805,7 +805,7 @@ class cyan:
         def tx_trigger():
             log.pvpkg_log_info("GENERATOR", sys._getframe().f_code.co_name)
             center_freq = 0
-            sample_rate = 10204082
+            sample_rate = 10000000
             tx_gain = 20
             sample_count = 384
             period = 20
@@ -1049,7 +1049,7 @@ class chestnut:
             tx_gain = 25
             rx_gain = 25
             center_freq = 100000000
-            sample_rate = 9803922
+            sample_rate = 9615384
             for wave_freq in list(range(-int(0.45*sample_rate),int(0.45*sample_rate+1),int(0.9*sample_rate/24))):
                 # Only test non-zero wave frequencies
                 if wave_freq != 0:
@@ -1145,7 +1145,7 @@ class chestnut:
         def tx_trigger():
             log.pvpkg_log_info("GENERATOR", sys._getframe().f_code.co_name)
             center_freq = 0
-            sample_rate = 10204082
+            sample_rate = 10000000
             tx_gain = 20
             sample_count = 384
             period = 20
